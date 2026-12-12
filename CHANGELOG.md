@@ -5,6 +5,31 @@ Todos los cambios notables en este proyecto serán documentados en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 y este proyecto adhiere a [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.11.0] - 2026-12-12
+
+### Added
+- Autenticación JWT en el gateway con `spring-boot-starter-security` y
+  `spring-boot-starter-oauth2-resource-server`. `SecurityConfig` valida el JWT contra el JWKS de
+  `tesoreria-core-service` (`app.security.jwk-set-uri`) y el issuer `tesoreria-core`, y exige
+  identidad en `/api/tesoreria/guarani/**`, `/api/tesoreria/core/guaraniUbicacion/**` y
+  `/actuator/**`. El resto de las rutas conserva el comportamiento anónimo previo.
+- `GuaraniUbicacionPermissionFilter`: PEP para las operaciones distintas de `GET`/`HEAD`/`OPTIONS`
+  sobre `/api/tesoreria/core/guaraniUbicacion/**`, que exige el permiso
+  `guarani.ubicaciones.administrar` y responde `403` cuando falta (falla cerrado).
+- `GatewayPermisosClient`: resuelve los permisos efectivos contra
+  `/permisoEfectivo/usuario/{userId}` de `tesoreria-core-service`, con caché Caffeine
+  (2 minutos de vigencia, 10 000 entradas).
+
+### Security
+- `/actuator/health` y `/actuator/health/**` quedan públicos; el resto de los endpoints de
+  Actuator requiere autenticación.
+- Nuevas variables `APP_JWT_JWK_SET_URI` (por defecto
+  `http://tesoreria-core-service:8092/api/tesoreria/core/auth/jwks`) y `APP_CORE_BASE_URL`
+  (por defecto `http://tesoreria-core-service:8092/api/tesoreria/core`).
+
+### Technical
+- Java 25, Spring Boot 4.1.2, Spring Cloud 2025.1.4
+
 ## [0.10.0] - 2026-10-27
 
 ### Added
