@@ -1,8 +1,8 @@
 # UM.tesoreria.gateway-service
 
 ![Java](https://img.shields.io/badge/Java-25-orange)
-![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.1.2-brightgreen)
-![Spring Cloud](https://img.shields.io/badge/Spring%20Cloud-2025.1.4-brightgreen)
+![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.2.0-brightgreen)
+![Spring Cloud](https://img.shields.io/badge/Spring%20Cloud-2026.0.0-brightgreen)
 ![Spring Cloud Gateway](https://img.shields.io/badge/Spring%20Cloud%20Gateway-WebFlux-brightgreen)
 ![Spring Security](https://img.shields.io/badge/Spring%20Security-JWT-green)
 ![Consul](https://img.shields.io/badge/Consul-Service%20Discovery-orange)
@@ -10,6 +10,7 @@
 ![Maven](https://img.shields.io/badge/Maven-3.9.x-red)
 ![Docker](https://img.shields.io/badge/Docker-Container-blue)
 ![GitHub Actions](https://img.shields.io/badge/GitHub%20Actions-CI%2FCD-blue)
+![JUnit](https://img.shields.io/badge/JUnit-Tests-red)
 ![License](https://img.shields.io/badge/License-MIT-blue)
 [![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=UM-services_UM.tesoreria.gateway-service&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=UM-services_UM.tesoreria.gateway-service)
 
@@ -76,8 +77,8 @@ El resto de las rutas mantiene el comportamiento anónimo previo.
 
 - Java 25
 - Maven 3.9.x o superior
-- Spring Boot 4.1.2
-- Spring Cloud 2025.1.4
+- Spring Boot 4.2.0
+- Spring Cloud 2026.0.0
 - Docker (opcional, para contenedorización)
 
 ## Configuración

@@ -5,6 +5,22 @@ Todos los cambios notables en este proyecto serán documentados en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 y este proyecto adhiere a [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.11.1] - 2026-12-14
+
+### Changed
+- Actualizado Spring Boot a 4.2.0 (desde 4.1.2)
+- Actualizado Spring Cloud a 2026.0.0 (desde 2025.1.4)
+- Actualizado JaCoCo Maven Plugin a 0.8.16 (desde 0.8.15)
+
+### Tests
+- `GatewayServiceApplicationTests` desactiva Consul, el service discovery y el discovery locator
+  (`spring.cloud.consul.enabled`, `spring.cloud.discovery.enabled`,
+  `spring.cloud.gateway.server.webflux.discovery.locator.enabled`) para que `contextLoads` no
+  dependa de infraestructura externa.
+
+### Technical
+- Java 25, Spring Boot 4.2.0, Spring Cloud 2026.0.0
+
 ## [0.11.0] - 2026-12-12
 
 ### Added
