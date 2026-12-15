@@ -1,13 +1,20 @@
 # UM.tesoreria.gateway-service
 
-✒️ Autor: Daniel Quinteros
-
 ![Java](https://img.shields.io/badge/Java-25-orange)
-![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.1.2-brightgreen)
-![Spring Cloud](https://img.shields.io/badge/Spring%20Cloud-2025.1.4-brightgreen)
+![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.2.0-brightgreen)
+![Spring Cloud](https://img.shields.io/badge/Spring%20Cloud-2026.0.0-brightgreen)
+![Spring Cloud Gateway](https://img.shields.io/badge/Spring%20Cloud%20Gateway-WebFlux-brightgreen)
+![Spring Security](https://img.shields.io/badge/Spring%20Security-JWT-green)
+![Consul](https://img.shields.io/badge/Consul-Service%20Discovery-orange)
+![Caffeine](https://img.shields.io/badge/Caffeine-Cache-yellow)
 ![Maven](https://img.shields.io/badge/Maven-3.9.x-red)
+![Docker](https://img.shields.io/badge/Docker-Container-blue)
+![GitHub Actions](https://img.shields.io/badge/GitHub%20Actions-CI%2FCD-blue)
+![JUnit](https://img.shields.io/badge/JUnit-Tests-red)
 ![License](https://img.shields.io/badge/License-MIT-blue)
 [![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=UM-services_UM.tesoreria.gateway-service&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=UM-services_UM.tesoreria.gateway-service)
+
+✒️ Autor: Daniel Quinteros
 
 ## Estado del CI/CD
 
@@ -22,6 +29,7 @@ Gateway Service para la arquitectura de microservicios de UM Tesorería. Este se
 - Service discovery automático con Consul
 - Control y monitoreo del tráfico
 - Caché optimizado con Caffeine
+- Autenticación JWT (Resource Server) para las rutas del módulo Guaraní
 - Configuración CORS para desarrollo local y redes internas
 - Documentación automática con GitHub Pages y Wiki
 - CI/CD con GitHub Actions
@@ -48,12 +56,29 @@ El gateway enruta las siguientes rutas a sus respectivos servicios:
 - `/api/chequera/backend/**` → tesoreria-chequera-backend
 - `/api/afipws/**` → pyafipws-service
 
+## Seguridad
+
+El gateway valida JWT emitidos por `tesoreria-core-service` contra su JWKS
+(`app.security.jwk-set-uri`, variable `APP_JWT_JWK_SET_URI`) y el issuer
+`tesoreria-core`:
+
+- `/api/tesoreria/guarani/**` requiere una identidad autenticada.
+- `/api/tesoreria/core/guaraniUbicacion/**` requiere identidad; las operaciones
+  distintas de `GET`/`HEAD`/`OPTIONS` exigen además el permiso
+  `guarani.ubicaciones.administrar`, resuelto contra
+  `/permisoEfectivo/usuario/{userId}` de `tesoreria-core-service`
+  (`APP_CORE_BASE_URL`) y cacheado 2 minutos con Caffeine.
+- `/actuator/health` y `/actuator/health/**` son públicos; el resto de los
+  endpoints de Actuator requiere autenticación.
+
+El resto de las rutas mantiene el comportamiento anónimo previo.
+
 ## Requisitos
 
 - Java 25
 - Maven 3.9.x o superior
-- Spring Boot 4.1.2
-- Spring Cloud 2025.1.4
+- Spring Boot 4.2.0
+- Spring Cloud 2026.0.0
 - Docker (opcional, para contenedorización)
 
 ## Configuración
@@ -63,6 +88,8 @@ El servicio se configura a través del archivo `bootstrap.yml`. Las principales 
 - Puerto: 8080 (configurable via APP_PORT)
 - Service discovery con Consul
 - Rutas de servicios
+- Seguridad JWT: `APP_JWT_JWK_SET_URI` (JWKS de `tesoreria-core-service`) y
+  `APP_CORE_BASE_URL` (API de core para permisos efectivos)
 - Configuración CORS para orígenes locales y redes internas
 - Configuración de logging
 - Endpoints de Actuator
