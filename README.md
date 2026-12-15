@@ -71,7 +71,9 @@ El gateway valida JWT emitidos por `tesoreria-core-service` contra su JWKS
 - `/actuator/health` y `/actuator/health/**` son públicos; el resto de los
   endpoints de Actuator requiere autenticación.
 
-El resto de las rutas mantiene el comportamiento anónimo previo.
+El resto de las rutas conserva el comportamiento anónimo previo y no pasa por
+el decoder JWT: su header `Authorization` se reenvía intacto (por ejemplo, el
+token HMAC propio de Haberes).
 
 ## Requisitos
 
