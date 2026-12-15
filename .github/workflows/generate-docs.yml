@@ -105,6 +105,10 @@ jobs:
           <script src="data.js"></script>
           <script>
               const baseUrl = `/${repoName}`;
+              const escapeHtml = (text) => text
+                  .replace(/&/g, '&amp;')
+                  .replace(/</g, '&lt;')
+                  .replace(/>/g, '&gt;');
 
               // --- Dependency Tree ---
               fetch(`${baseUrl}/dependency-tree.txt`)
@@ -131,7 +135,7 @@ jobs:
                   .then(response => response.text())
                   .then(data => {
                       const architectureContainer = document.getElementById('architecture');
-                      architectureContainer.innerHTML = '<h2>🏛️ Arquitectura del Servicio Gateway</h2><div class="mermaid">' + data + '</div>';
+                      architectureContainer.innerHTML = '<h2>🏛️ Arquitectura del Servicio Gateway</h2><div class="mermaid">' + escapeHtml(data) + '</div>';
                       mermaid.init(undefined, architectureContainer.querySelector('.mermaid'));
                   });
 
@@ -140,7 +144,7 @@ jobs:
                   .then(response => response.text())
                   .then(data => {
                       const sequenceContainer = document.getElementById('sequence-diagram');
-                      sequenceContainer.innerHTML = '<h2>🔄 Diagrama de Secuencia de Enrutamiento</h2><div class="mermaid">' + data + '</div>';
+                      sequenceContainer.innerHTML = '<h2>🔄 Diagrama de Secuencia de Enrutamiento</h2><div class="mermaid">' + escapeHtml(data) + '</div>';
                       mermaid.init(undefined, sequenceContainer.querySelector('.mermaid'));
                   });
 
@@ -149,7 +153,7 @@ jobs:
                   .then(response => response.text())
                   .then(data => {
                       const deploymentContainer = document.getElementById('deployment-diagram');
-                      deploymentContainer.innerHTML = '<h2>🚀 Diagrama de Despliegue</h2><div class="mermaid">' + data + '</div>';
+                      deploymentContainer.innerHTML = '<h2>🚀 Diagrama de Despliegue</h2><div class="mermaid">' + escapeHtml(data) + '</div>';
                       mermaid.init(undefined, deploymentContainer.querySelector('.mermaid'));
                   });
           
@@ -242,7 +246,7 @@ jobs:
           fi
 
       - name: Upload artifacts
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: docs
 
