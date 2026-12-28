@@ -126,12 +126,19 @@ mvn spring-boot:run
 
 ### Desarrollo con Docker
 
-1. Construir la imagen:
+La imagen Docker es solo de runtime: requiere el JAR compilado en `target/um.tesoreria.gateway-service.jar`.
+
+1. Compilar el JAR:
+```bash
+mvn -DskipTests package
+```
+
+2. Construir la imagen:
 ```bash
 docker build -t um-tesoreria-gateway .
 ```
 
-2. Ejecutar el contenedor:
+3. Ejecutar el contenedor:
 ```bash
 docker run -p 8080:8080 um-tesoreria-gateway
 ```
