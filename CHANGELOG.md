@@ -5,6 +5,21 @@ Todos los cambios notables en este proyecto serán documentados en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 y este proyecto adhiere a [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.11.3] - 2026-12-28
+
+### Changed
+- El `Dockerfile` ahora define una imagen solo de runtime: el JAR se compila fuera de Docker y se copia desde
+  `target/um.tesoreria.gateway-service.jar` con el usuario no privilegiado `appuser`. Se elimina la etapa Maven
+  interna y `apk add curl` usa `--no-cache`.
+- Los workflows `maven.yml`, `deploy-develop.yml` y `deploy-staging.yml` publican el JAR desde el job de
+  verificación con `actions/upload-artifact@v7` y lo descargan en el job de construcción de imagen con
+  `actions/download-artifact@v8`. En `maven.yml`, `build-image` ahora depende de `build-and-analyze`.
+- Agregado `.dockerignore` para acotar el contexto de Docker (excluye código fuente, documentación y metadatos;
+  conserva `target/um.tesoreria.gateway-service.jar`).
+
+### Technical
+- Java 25, Spring Boot 4.2.0, Spring Cloud 2026.0.0
+
 ## [0.11.2] - 2026-12-15
 
 ### Fixed
