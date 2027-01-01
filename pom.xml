@@ -12,7 +12,7 @@
 
 	<groupId>tesoreria</groupId>
 	<artifactId>gateway-service</artifactId>
-	<version>0.11.3</version>
+	<version>0.12.0</version>
 	<name>um.tesoreria.gateway-service</name>
 	<description>Spring Boot Microservice  Gateway</description>
 	<properties>

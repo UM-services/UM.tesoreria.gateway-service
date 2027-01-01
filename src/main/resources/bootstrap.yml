@@ -1,14 +1,23 @@
 app:
   port: ${APP_PORT:8080}
-  logging: DEBUG
+  logging: ${APP_LOGGING:info}
   name: gateway-service
   consul:
     host: consul-service
     port: 8500
   security:
     jwk-set-uri: ${APP_JWT_JWK_SET_URI:http://tesoreria-core-service:8092/api/tesoreria/core/auth/jwks}
+    issuer: ${APP_JWT_ISSUER:tesoreria-core}
+    audience: ${APP_JWT_AUDIENCE:tesoreria}
   core:
     base-url: ${APP_CORE_BASE_URL:http://tesoreria-core-service:8092/api/tesoreria/core}
+  cors:
+    # Orígenes permitidos (patrones Spring CORS), separados por coma. Configurar por entorno.
+    allowed-origin-patterns: ${APP_CORS_ALLOWED_ORIGIN_PATTERNS:}
+  rate-limit:
+    enabled: ${APP_GATEWAY_RATE_LIMIT_ENABLED:true}
+    requests-per-minute: ${APP_GATEWAY_RATE_LIMIT_RPM:600}
+    login-requests-per-minute: ${APP_GATEWAY_LOGIN_RATE_LIMIT_RPM:20}
 
 server:
   port: ${app.port}
@@ -33,7 +42,8 @@ spring:
         webflux:
           discovery:
             locator:
-              enabled: true
+              # Sin rutas automáticas por serviceId: sólo las rutas explícitas de abajo.
+              enabled: false
               lower-case-service-id: true
           routes:
             - id: haberes-core-service
@@ -51,7 +61,7 @@ spring:
               filters:
                 # Namespace exclusivo del frontend: el navegador no tiene la API key, la fija
                 # el gateway. SetRequestHeader evita que el cliente la inyecte o duplique.
-                - SetRequestHeader=X-API-Key, ${HABERES_REPORT_API_KEY:default-secret-key}
+                - SetRequestHeader=X-API-Key, ${HABERES_REPORT_API_KEY:disabled}
             - id: haberes-report-service
               uri: lb://haberes-report-service
               predicates:
@@ -104,10 +114,6 @@ spring:
               uri: lb://tesoreria-compras-service
               predicates:
                 - Path=/api/tesoreria/compras/**
-              filters:
-                # El navegador no tiene la API key: la fija el gateway, acotado a esta ruta nueva.
-                # SetRequestHeader (no AddRequestHeader) evita que el cliente la inyecte o duplique.
-                - SetRequestHeader=X-API-Key, ${COMPRAS_API_KEY:default-secret-key}
             - id: pyafipws-service
               uri: lb://pyafipws-service
               predicates:
@@ -135,7 +141,16 @@ management:
   endpoints:
     web:
       exposure:
-        include: "*"
+        # Sólo health/readiness/liveness (público) e info (autenticado).
+        include: health,info
   endpoint:
     health:
-      show-details: always
+      probes:
+        enabled: true
+      show-details: never
+
+springdoc:
+  api-docs:
+    enabled: ${APP_SWAGGER_ENABLED:false}
+  swagger-ui:
+    enabled: ${APP_SWAGGER_ENABLED:false}
