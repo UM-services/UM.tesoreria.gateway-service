@@ -5,6 +5,52 @@ Todos los cambios notables en este proyecto serán documentados en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 y este proyecto adhiere a [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.12.0] - 2027-01-01
+
+### Added
+- `GatewayRateLimitFilter` aplica un límite de tasa por IP y minuto sobre
+  `/api/tesoreria/**` (ventana fija de 60 s): 600 solicitudes por minuto en general
+  y 20 por minuto en `/api/tesoreria/core/auth/login`, configurable con
+  `APP_GATEWAY_RATE_LIMIT_ENABLED`, `APP_GATEWAY_RATE_LIMIT_RPM` y
+  `APP_GATEWAY_LOGIN_RATE_LIMIT_RPM`; responde `429` con `Retry-After: 60`.
+- `SecurityHeadersFilter` agrega `X-Content-Type-Options: nosniff`,
+  `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer` y
+  `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`; agrega
+  HSTS cuando la solicitud es HTTPS y `Cache-Control: no-store` en las rutas de
+  autenticación.
+- `RequestSanitizationFilter` elimina `X-User-Id`, `X-Usuario-Id`,
+  `X-Usuario-Login` y `X-Internal-Token` antes de reenviar, y elimina
+  `X-API-Key` salvo en `/api/tesoreria/umhub/**`.
+
+### Security
+- El Resource Server JWT ahora protege `/api/tesoreria/**`, `/api/afipws/**` y
+  `/api/chequera/backend/**`; quedan públicos sólo login, JWKS, refresh, logout,
+  el listener de Mercado Pago y `/api/tesoreria/umhub/**`.
+- El decoder valida además la audiencia del token (`APP_JWT_AUDIENCE`, por
+  defecto `tesoreria`) junto con el issuer (`APP_JWT_ISSUER`, por defecto
+  `tesoreria-core`), y responde `401`/`403` en JSON.
+- `/actuator/**` exige JWT; sólo `/actuator/health/**` es público. La exposición
+  de Actuator se limita a `health,info`, con probes habilitados y
+  `show-details: never`.
+- CORS se configura por entorno con `APP_CORS_ALLOWED_ORIGIN_PATTERNS`
+  (separados por coma; por defecto sólo `localhost`/`127.0.0.1` en HTTP y
+  HTTPS) y se restringe la lista de headers permitidos.
+
+### Changed
+- El locator de service discovery de Spring Cloud Gateway queda deshabilitado:
+  sólo se enrutan las rutas explícitas.
+- `GatewayPermisosClient` reduce la caché de permisos de 2 minutos a 60 segundos.
+- La ruta `/api/tesoreria/compras/**` deja de inyectar `X-API-Key` y la ruta UI de
+  `haberes-report-service` usa `disabled` como valor por defecto de
+  `HABERES_REPORT_API_KEY`.
+- El nivel de logging por defecto pasa a `info` (`APP_LOGGING`) y Swagger/OpenAPI
+  queda deshabilitado salvo `APP_SWAGGER_ENABLED=true`.
+- Diagrama nuevo `docs/diagrams/seguridad-gateway.mmd` y su contenedor en el
+  visor generado por `.github/workflows/generate-docs.yml`.
+
+### Technical
+- Java 25, Spring Boot 4.2.0, Spring Cloud 2026.0.0
+
 ## [0.11.3] - 2026-12-28
 
 ### Changed
