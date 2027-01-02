@@ -25,7 +25,7 @@ public class GatewayPermisosClient {
             String coreBaseUrl) {
         this.webClient = WebClient.builder().baseUrl(coreBaseUrl).build();
         this.cache = Caffeine.newBuilder()
-                .expireAfterWrite(Duration.ofMinutes(2))
+                .expireAfterWrite(Duration.ofSeconds(60))
                 .maximumSize(10_000)
                 .buildAsync();
     }
