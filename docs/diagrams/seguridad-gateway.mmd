@@ -1,0 +1,25 @@
+flowchart TD
+    Cliente["Cliente / navegador"] --> Seguridad["SecurityWebFilterChain"]
+    Seguridad --> Ruta["Enrutamiento Spring Cloud Gateway"]
+    Ruta --> Headers
+    Pep --> Destino["Microservicio destino vía lb://"]
+
+    Seguridad --> Tesoreria["Cadena 1: /api/tesoreria/**, /api/afipws/** y /api/chequera/backend/**"]
+    Tesoreria --> Publica["permitAll: login, jwks, refresh, logout, listener de Mercado Pago y /api/tesoreria/umhub/**"]
+    Tesoreria --> JwtTesoreria["JWT obligatorio: issuer tesoreria-core y aud tesoreria"]
+    JwtTesoreria --> Permiso["Operaciones no GET/HEAD/OPTIONS en /api/tesoreria/core/guaraniUbicacion/** requieren guarani.ubicaciones.administrar"]
+
+    Seguridad --> Actuator["Cadena 2: /actuator/**"]
+    Actuator --> Health["/actuator/health/** permitAll"]
+    Actuator --> JwtActuator["Resto de Actuator con JWT"]
+
+    Seguridad --> Resto["Cadena 3: resto de rutas, por ejemplo Haberes"]
+    Resto --> Anonimo["permitAll; Authorization se reenvía intacto"]
+
+    subgraph "Filtros globales en orden de ejecución"
+        Headers["SecurityHeadersFilter orden -200<br/>CSP, nosniff, X-Frame-Options DENY, HSTS y no-store en auth"]
+        Sanitize["RequestSanitizationFilter orden -100<br/>Quita X-User-Id, X-Usuario-Id, X-Usuario-Login, X-Internal-Token y X-API-Key fuera de umhub"]
+        Rate["GatewayRateLimitFilter orden -50<br/>600 rpm y login 20 rpm por IP en /api/tesoreria/**"]
+        Pep["GuaraniUbicacionPermissionFilter orden 0<br/>Permiso guarani.ubicaciones.administrar"]
+        Headers --> Sanitize --> Rate --> Pep
+    end

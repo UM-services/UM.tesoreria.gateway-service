@@ -24,13 +24,14 @@ Gateway Service para la arquitectura de microservicios de UM Tesorería. Este se
 
 ## Características Principales
 
-- Enrutamiento dinámico de solicitudes a múltiples servicios
+- Enrutamiento explícito de solicitudes a múltiples servicios (sin rutas automáticas por serviceId)
 - Balanceo de carga con Consul Client
-- Service discovery automático con Consul
+- Service discovery con Consul
 - Control y monitoreo del tráfico
 - Caché optimizado con Caffeine
-- Autenticación JWT (Resource Server) para las rutas del módulo Guaraní
-- Configuración CORS para desarrollo local y redes internas
+- Autenticación JWT (Resource Server) para las rutas de Tesorería, AFIP y Chequera
+- Límite de tasa por IP, saneamiento de headers y cabeceras de seguridad
+- Configuración CORS por entorno
 - Documentación automática con GitHub Pages y Wiki
 - CI/CD con GitHub Actions
 
@@ -40,7 +41,7 @@ El gateway enruta las siguientes rutas a sus respectivos servicios:
 
 - `/api/haberes/core/**` → haberes-core-service
 - `/api/haberes/etec/**` → haberes-etec-service
-- `/api/haberes/report/ui/**` → haberes-report-service (el gateway inyecta `X-API-Key`)
+- `/api/haberes/report/ui/**` → haberes-report-service (el gateway inyecta `X-API-Key` con `HABERES_REPORT_API_KEY`)
 - `/api/haberes/report/**` → haberes-report-service
 - `/api/haberes/auditoria/**` → haberes-auditoria-service
 - `/api/tesoreria/core/**` → tesoreria-core-service
@@ -58,22 +59,52 @@ El gateway enruta las siguientes rutas a sus respectivos servicios:
 
 ## Seguridad
 
+### Autenticación JWT
+
 El gateway valida JWT emitidos por `tesoreria-core-service` contra su JWKS
-(`app.security.jwk-set-uri`, variable `APP_JWT_JWK_SET_URI`) y el issuer
-`tesoreria-core`:
+(`app.security.jwk-set-uri`, variable `APP_JWT_JWK_SET_URI`), con issuer
+`tesoreria-core` (`APP_JWT_ISSUER`) y audiencia `tesoreria`
+(`APP_JWT_AUDIENCE`). Las respuestas de error de autenticación (`401`) y
+autorización (`403`) son JSON.
 
-- `/api/tesoreria/guarani/**` requiere una identidad autenticada.
-- `/api/tesoreria/core/guaraniUbicacion/**` requiere identidad; las operaciones
-  distintas de `GET`/`HEAD`/`OPTIONS` exigen además el permiso
-  `guarani.ubicaciones.administrar`, resuelto contra
+- `/api/tesoreria/**`, `/api/afipws/**` y `/api/chequera/backend/**` exigen JWT,
+  salvo la allowlist pública: `/api/tesoreria/core/auth/login`,
+  `/api/tesoreria/core/auth/jwks`, `/api/tesoreria/core/auth/refresh`,
+  `/api/tesoreria/core/auth/logout`,
+  `/api/tesoreria/mercadopago/payment/listener` y `/api/tesoreria/umhub/**`.
+- Las operaciones distintas de `GET`/`HEAD`/`OPTIONS` (por ejemplo `POST`,
+  `PUT`, `PATCH` y `DELETE`) sobre `/api/tesoreria/core/guaraniUbicacion/**`
+  exigen además el permiso `guarani.ubicaciones.administrar`, resuelto contra
   `/permisoEfectivo/usuario/{userId}` de `tesoreria-core-service`
-  (`APP_CORE_BASE_URL`) y cacheado 2 minutos con Caffeine.
+  (`APP_CORE_BASE_URL`) y cacheado 60 segundos con Caffeine. Los `GET`/`HEAD`/
+  `OPTIONS` sólo requieren JWT.
 - `/actuator/health` y `/actuator/health/**` son públicos; el resto de los
-  endpoints de Actuator requiere autenticación.
+  endpoints de Actuator requiere JWT. La exposición de Actuator se limita a
+  `health,info`, con probes habilitados y `show-details: never`.
+- El resto de las rutas (por ejemplo Haberes) queda con `permitAll` y no pasa
+  por el decoder JWT: su header `Authorization` se reenvía intacto.
 
-El resto de las rutas conserva el comportamiento anónimo previo y no pasa por
-el decoder JWT: su header `Authorization` se reenvía intacto (por ejemplo, el
-token HMAC propio de Haberes).
+### Filtros de borde
+
+- **Rate limit** (`GatewayRateLimitFilter`): ventana fija de 60 s por IP sobre
+  `/api/tesoreria/**`, 600 solicitudes/minuto en general y 20/minuto en
+  `/api/tesoreria/core/auth/login`; responde `429` con `Retry-After: 60`.
+  Configurable con `APP_GATEWAY_RATE_LIMIT_ENABLED`,
+  `APP_GATEWAY_RATE_LIMIT_RPM` y `APP_GATEWAY_LOGIN_RATE_LIMIT_RPM`.
+- **Cabeceras de seguridad** (`SecurityHeadersFilter`):
+  `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`,
+  `Referrer-Policy: no-referrer`,
+  `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`;
+  agrega HSTS en HTTPS y `Cache-Control: no-store` en `/api/tesoreria/core/auth/**`.
+- **Saneamiento** (`RequestSanitizationFilter`): elimina `X-User-Id`,
+  `X-Usuario-Id`, `X-Usuario-Login` y `X-Internal-Token`; elimina `X-API-Key`
+  salvo en `/api/tesoreria/umhub/**`. La ruta UI de `haberes-report-service`
+  inyecta su propia `X-API-Key` con `HABERES_REPORT_API_KEY`.
+- **CORS**: patrones de origen configurables por entorno con
+  `APP_CORS_ALLOWED_ORIGIN_PATTERNS` (separados por coma; por defecto sólo
+  `localhost`/`127.0.0.1` en HTTP y HTTPS), con credenciales habilitadas y
+  headers permitidos `Authorization`, `Content-Type`, `Accept`,
+  `X-Requested-With`, `X-Refresh-Request` y `X-API-Key`.
 
 ## Requisitos
 
@@ -90,11 +121,18 @@ El servicio se configura a través del archivo `bootstrap.yml`. Las principales 
 - Puerto: 8080 (configurable via APP_PORT)
 - Service discovery con Consul
 - Rutas de servicios
-- Seguridad JWT: `APP_JWT_JWK_SET_URI` (JWKS de `tesoreria-core-service`) y
-  `APP_CORE_BASE_URL` (API de core para permisos efectivos)
-- Configuración CORS para orígenes locales y redes internas
-- Configuración de logging
-- Endpoints de Actuator
+- Seguridad JWT: `APP_JWT_JWK_SET_URI` (JWKS de `tesoreria-core-service`),
+  `APP_JWT_ISSUER`, `APP_JWT_AUDIENCE` y `APP_CORE_BASE_URL` (API de core para
+  permisos efectivos)
+- CORS configurable con `APP_CORS_ALLOWED_ORIGIN_PATTERNS`
+- Rate limit configurable con `APP_GATEWAY_RATE_LIMIT_ENABLED`,
+  `APP_GATEWAY_RATE_LIMIT_RPM` y `APP_GATEWAY_LOGIN_RATE_LIMIT_RPM`
+- `HABERES_REPORT_API_KEY` para la ruta UI de `haberes-report-service` (por
+  defecto `disabled`)
+- Swagger/OpenAPI deshabilitado por defecto (`APP_SWAGGER_ENABLED`)
+- Service discovery con Consul y rutas explícitas (locator deshabilitado)
+- Configuración de logging con `APP_LOGGING` (por defecto `info`)
+- Endpoints de Actuator limitados a `health` e `info`
 
 ## Documentación
 
